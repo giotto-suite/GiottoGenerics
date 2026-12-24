@@ -1,0 +1,29 @@
+Package: GiottoGenerics
+Title: Verb Generics and Param Families for the Giotto Suite
+Version: 0.1.0
+Authors@R: person("Giotto Suite Team", role = c("aut", "cre"),
+    email = "giottosuite@gmail.com")
+Description: The S4 generics that Giotto suite analyses dispatch through,
+    split by what they return: processData(), filterData(), reduceData(),
+    clusterData(), analyzeData() and createNetwork(). Virtual parameter
+    classes sort the engines of each generic into families. A package adds an
+    engine by defining a subclass of a family and a method for the matching
+    generic, and needs only this package, which depends on nothing outside
+    base R.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+Depends:
+    R (>= 4.5.0)
+Imports:
+    methods,
+    utils
+Suggests:
+    testthat (>= 3.0.0)
+Config/testthat/edition: 3
+Config/roxygen2/version: 8.0.0
+Collate: 
+    'GiottoGenerics-package.R'
+    'families.R'
+    'access.R'
+    'generics.R'
