@@ -1,0 +1,107 @@
+# Toy engines in the global environment: a family within reduceParam and
+# engines declared from two "packages" (both .GlobalEnv here)
+local_engines <- function(env = parent.frame()) {
+    g <- globalenv()
+    setClass("toyPcaParam", contains = c("VIRTUAL", "reduceParam"), where = g)
+    setClass("fastToyPcaParam", contains = "toyPcaParam", where = g)
+    setClass("slowToyPcaParam", contains = "toyPcaParam", where = g)
+    setClass("childToyPcaParam", contains = "fastToyPcaParam", where = g)
+    assign("fastToyPcaParam", function(ncp = 10L)
+        new("fastToyPcaParam", param = list(ncp = ncp)), envir = g)
+    assign("slowToyPcaParam", function(ncp = 10L, iter)
+        new("slowToyPcaParam", param = list(ncp = ncp)), envir = g)
+    setMethod("paramInfo", "fastToyPcaParam", function(x, ...)
+        declareParam("fast", "Fast", "A fast toy."), where = g)
+    setMethod("paramInfo", "slowToyPcaParam", function(x, ...)
+        declareParam("slow", spec = list(required = "iter")), where = g)
+    remove_engines <- function() {
+        for (cl in c("fastToyPcaParam", "slowToyPcaParam")) {
+            methods::removeMethod("paramInfo", cl, where = g)
+        }
+        for (cl in c("childToyPcaParam", "fastToyPcaParam", "slowToyPcaParam",
+            "toyPcaParam")) {
+            methods::removeClass(cl, where = g)
+        }
+        rm(list = c("fastToyPcaParam", "slowToyPcaParam"), envir = g)
+    }
+    do.call(on.exit, list(quote(remove_engines()), add = TRUE), envir = env)
+    assign("remove_engines", remove_engines, envir = env)
+}
+
+test_that("declareParam checks its fields", {
+    expect_s3_class(declareParam("gram_eigen"), "paramDeclaration")
+    expect_identical(declareParam("a")$label, "a")
+    expect_error(declareParam("two words"), "one name")
+    expect_error(declareParam(c("a", "b")), "one name")
+    expect_error(declareParam("a", spec = 1), "`spec` must be a list")
+})
+
+test_that("declared classes are listed with their verb; inherited ones are not", {
+    local_engines()
+    d <- paramDeclarations("toyPcaParam")
+    expect_setequal(d$class, c("fastToyPcaParam", "slowToyPcaParam"))
+    expect_true(all(d$verb == "reduceData"))
+    expect_identical(d$constructor[d$class == "fastToyPcaParam"],
+        "fastToyPcaParam")
+    expect_identical(d$description[d$class == "fastToyPcaParam"],
+        "A fast toy.")
+    # the child inherits fastToyPcaParam's method but declares nothing
+    expect_false("childToyPcaParam" %in% paramDeclarations()$class)
+})
+
+test_that("paramFrom makes the declared class by method name", {
+    local_engines()
+    p <- paramFrom("toyPcaParam", "fast", ncp = 3L)
+    expect_s4_class(p, "fastToyPcaParam")
+    expect_identical(p$ncp, 3L)
+    expect_s4_class(paramFrom("toyPcaParam", ".GlobalEnv::fast"),
+        "fastToyPcaParam")
+    expect_error(paramFrom("toyPcaParam", "nope"), "no toyPcaParam method 'nope'")
+})
+
+test_that("a name declared twice needs a package, unless one is preferred", {
+    local_engines()
+    g <- globalenv()
+    setClass("otherFastToyPcaParam", contains = "toyPcaParam", where = g)
+    setMethod("paramInfo", "otherFastToyPcaParam", function(x, ...)
+        declareParam("fast"), where = g)
+    on.exit({
+        methods::removeMethod("paramInfo", "otherFastToyPcaParam", where = g)
+        methods::removeClass("otherFastToyPcaParam", where = g)
+    }, add = TRUE)
+    expect_error(paramFrom("toyPcaParam", "fast"), "declared by")
+    # both are .GlobalEnv here, so a preferred package still leaves two
+    expect_error(paramFrom("toyPcaParam", "fast", prefer = ".GlobalEnv"),
+        "declared by")
+    expect_true(any(grepl("also declared", validateParam("fastToyPcaParam"))))
+})
+
+test_that("validateParam passes a sound declaration and names problems", {
+    local_engines()
+    expect_identical(validateParam("fastToyPcaParam"), character())
+    # `iter` has no default but is listed in spec$required
+    expect_identical(validateParam("slowToyPcaParam"), character())
+    expect_match(validateParam("childToyPcaParam"), "only inherits")
+    expect_match(validateParam("toyPcaParam"), "virtual")
+    expect_match(validateParam("noSuchParam"), "no class")
+
+    g <- globalenv()
+    setClass("leakyToyPcaParam", contains = "toyPcaParam", where = g)
+    assign("leakyToyPcaParam", function(ncp = 10L, center = TRUE)
+        new("leakyToyPcaParam", param = list(ncp = ncp)), envir = g)
+    setMethod("paramInfo", "leakyToyPcaParam", function(x, ...)
+        declareParam("leaky"), where = g)
+    on.exit({
+        methods::removeMethod("paramInfo", "leakyToyPcaParam", where = g)
+        methods::removeClass("leakyToyPcaParam", where = g)
+        rm("leakyToyPcaParam", envir = g)
+    }, add = TRUE)
+    expect_match(validateParam("leakyToyPcaParam"), "not kept in @param: center")
+})
+
+test_that("availableParams lists the loaded declarations with versions", {
+    local_engines()
+    d <- availableParams(packages = character())
+    expect_true(all(c("fastToyPcaParam", "slowToyPcaParam") %in% d$class))
+    expect_true("version" %in% names(d))
+})

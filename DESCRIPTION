@@ -1,6 +1,6 @@
 Package: GiottoGenerics
 Title: Verb Generics and Param Families for the Giotto Suite
-Version: 0.1.0
+Version: 0.2.0
 Authors@R: person("Giotto Suite Team", role = c("aut", "cre"),
     email = "giottosuite@gmail.com")
 Description: The S4 generics that Giotto suite analyses dispatch through,
@@ -26,4 +26,5 @@ Collate:
     'GiottoGenerics-package.R'
     'families.R'
     'access.R'
+    'declarations.R'
     'generics.R'
