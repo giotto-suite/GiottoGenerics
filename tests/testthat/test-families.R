@@ -45,13 +45,16 @@ test_that("an engine subclass gets the family's `$` accessors", {
     }
 })
 
-test_that("`[` reads and replaces a processParam's whole list", {
-    setClass("toyProcessParam", contains = "processParam", where = globalenv())
-    on.exit(methods::removeClass("toyProcessParam", where = globalenv()))
-    p <- new("toyProcessParam", param = list(a = 1))
-    expect_identical(p[], list(a = 1))
-    p[] <- list(b = 2)
-    expect_identical(p$b, 2)
+test_that("`[` reads and replaces the whole list for every family", {
+    for (cl in names(families)) {
+        toy <- paste0("toy_", cl)
+        setClass(toy, contains = cl, where = globalenv())
+        p <- new(toy, param = list(a = 1))
+        expect_identical(p[], list(a = 1))
+        p[] <- list(b = 2)
+        expect_identical(p$b, 2)
+        methods::removeClass(toy, where = globalenv())
+    }
 })
 
 test_that("a method on an engine dispatches through the generic", {

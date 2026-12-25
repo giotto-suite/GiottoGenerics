@@ -71,6 +71,60 @@ declareParam <- function(method, label = method, description = "",
         constructor = constructor, spec = spec), class = "paramDeclaration")
 }
 
+#' @title Make a param object from its constructor's arguments
+#' @name newParam
+#' @description Called at the end of a param constructor: makes an object of
+#' `class` whose `param` list holds every argument of the constructor, as it
+#' stands when `newParam()` runs (after `match.arg()` and other checks), plus
+#' the constructor's `...`. Arguments in `...` here replace or add entries,
+#' for values that are coerced first. `NULL` values are left out, and so are
+#' arguments without a default that were not given.
+#'
+#' ```r
+#' nnsvgParam <- function(n_neighbors = 10L, order = c("AMMD", "Sum_coords")) {
+#'     order <- match.arg(order)
+#'     newParam("nnsvgParam", n_neighbors = as.integer(n_neighbors))
+#' }
+#' ```
+#' @param class name of the param class, extending a param family
+#' @param ... named entries that replace or add to the arguments taken
+#' @returns an object of `class`
+#' @export
+newParam <- function(class, ...) {
+    site <- "[newParam]"
+    if (is.na(.param_verb(class))) {
+        stop(site, " '", class, "' extends no param family (",
+            paste(names(.family_verbs), collapse = ", "), ")", call. = FALSE)
+    }
+    given <- list(...)
+    unnamed <- function(l) is.null(names(l)) || any(!nzchar(names(l)))
+    if (length(given) && unnamed(given)) {
+        stop(site, " entries in `...` must be named", call. = FALSE)
+    }
+    p <- list()
+    if (sys.parent() > 0L) {
+        env <- parent.frame()
+        f <- formals(sys.function(sys.parent()))
+        for (a in setdiff(names(f), "...")) {
+            # an argument with no default that was not given has no value
+            no_value <- identical(f[[a]], quote(expr = )) &&
+                eval(call("missing", as.name(a)), env)
+            if (!no_value) p[a] <- list(get(a, envir = env))
+        }
+        if ("..." %in% names(f)) {
+            dots <- eval(quote(list(...)), env)
+            if (length(dots) && unnamed(dots)) {
+                stop(site, " the constructor's `...` must be named",
+                    call. = FALSE)
+            }
+            p[names(dots)] <- dots
+        }
+    }
+    p[names(given)] <- given
+    p <- p[!vapply(p, is.null, logical(1L))]
+    methods::new(class, param = p)
+}
+
 #' @title List the declared param classes
 #' @name paramDeclarations
 #' @description The param classes of the loaded packages that declare

@@ -107,3 +107,26 @@ test_that("availableParams lists the loaded declarations with versions", {
     expect_true(all(c("fastToyPcaParam", "slowToyPcaParam") %in% d$class))
     expect_true("version" %in% names(d))
 })
+
+test_that("newParam keeps the constructor's arguments as they stand", {
+    g <- globalenv()
+    setClass("toyNewParam", contains = "analyzeParam", where = g)
+    on.exit(methods::removeClass("toyNewParam", where = g), add = TRUE)
+    ctor <- function(k = 10, order = c("a", "b"), seed = NULL, q, ...) {
+        order <- match.arg(order)
+        newParam("toyNewParam", k = as.integer(k))
+    }
+    p <- ctor()
+    expect_s4_class(p, "toyNewParam")
+    expect_identical(p[], list(k = 10L, order = "a"))
+    # given arguments, the constructor's own `...`, and a NULL override
+    p <- ctor(k = 3, order = "b", seed = 1L, q = 2, extra = TRUE)
+    expect_identical(p[], list(k = 3L, order = "b", seed = 1L, q = 2,
+        extra = TRUE))
+    ctor2 <- function(k = 1) newParam("toyNewParam", k = NULL, other = "x")
+    expect_identical(ctor2()[], list(other = "x"))
+    expect_identical(newParam("toyNewParam", a = 1)[], list(a = 1))
+    expect_error(newParam("toyNewParam", 1), "must be named")
+    expect_error(ctor(1, "a", NULL, 1, 2), "`...` must be named")
+    expect_error(newParam("numeric"), "extends no param family")
+})
