@@ -41,8 +41,8 @@ test_that("declared classes are listed with their verb; inherited ones are not",
     d <- paramDeclarations("toyPcaParam")
     expect_setequal(d$class, c("fastToyPcaParam", "slowToyPcaParam"))
     expect_true(all(d$verb == "reduceData"))
-    expect_identical(d$constructor[d$class == "fastToyPcaParam"],
-        "fastToyPcaParam")
+    expect_identical(d$entry[d$class == "fastToyPcaParam"], "fastToyPcaParam")
+    expect_identical(d$settings[d$class == "fastToyPcaParam"], "ncp")
     expect_identical(d$description[d$class == "fastToyPcaParam"],
         "A fast toy.")
     # the child inherits fastToyPcaParam's method but declares nothing
@@ -154,4 +154,95 @@ test_that("validateParam names settings the constructor does not take", {
         declareParam("hidden", spec = list(derived = c("base", "offset"))),
         where = g)
     expect_identical(validateParam("hiddenToyParam"), character())
+})
+
+
+# A family with internal constructors, reached through a family constructor
+local_family <- function(env = parent.frame()) {
+    g <- globalenv()
+    setClass("toyNormParam", contains = c("VIRTUAL", "processParam"), where = g)
+    setClass("logToyNormParam", contains = "toyNormParam", where = g)
+    assign(".toy_log", function(base = 2, offset = 1, ...)
+        newParam("logToyNormParam"), envir = g)
+    assign("toyNorm", function(method = "log", ...)
+        paramFrom("toyNormParam", method, ..., prefer = ".GlobalEnv"), envir = g)
+    setMethod("paramInfo", "logToyNormParam", function(x, ...) declareParam(
+        "log", "Log", constructor = .toy_log, entry = "toyNorm"), where = g)
+    remove_family <- function() {
+        methods::removeMethod("paramInfo", "logToyNormParam", where = g)
+        methods::removeClass("logToyNormParam", where = g)
+        methods::removeClass("toyNormParam", where = g)
+        rm(list = c(".toy_log", "toyNorm"), envir = g)
+    }
+    do.call(on.exit, list(quote(remove_family()), add = TRUE), envir = env)
+    assign("remove_family", remove_family, envir = env)
+}
+
+test_that("declareParam takes the constructor as a function", {
+    expect_error(declareParam("a", constructor = "f"), "function itself")
+    expect_error(declareParam("a", entry = c("a", "b")), "one function name")
+})
+
+test_that("a family constructor reaches an internal constructor", {
+    local_family()
+    d <- paramDeclarations("toyNormParam")
+    expect_identical(d$entry, "toyNorm")
+    expect_identical(d$settings, "base;offset")
+    p <- toyNorm("log", base = 10)
+    expect_s4_class(p, "logToyNormParam")
+    expect_identical(p[], list(base = 10, offset = 1))
+    expect_identical(validateParam("logToyNormParam"), character())
+})
+
+test_that("paramCall writes the entry with every setting", {
+    local_family()
+    expect_identical(paramCall(toyNorm("log", base = 10, extra = TRUE)),
+        quote(toyNorm("log", base = 10, offset = 1, extra = TRUE)))
+    local_engines()
+    expect_identical(paramCall(fastToyPcaParam(3L)),
+        quote(fastToyPcaParam(ncp = 3L)))
+    setClass("undeclaredToyParam", contains = "analyzeParam",
+        where = globalenv())
+    on.exit(methods::removeClass("undeclaredToyParam", where = globalenv()),
+        add = TRUE)
+    expect_error(paramCall(new("undeclaredToyParam")), "no paramInfo")
+})
+
+test_that("validateParam checks that the entry reaches the class", {
+    local_family()
+    g <- globalenv()
+    # an entry that does not reach the class
+    assign("toyNormBroken", function(method, ...) NULL, envir = g)
+    on.exit(rm("toyNormBroken", envir = g), add = TRUE)
+    setMethod("paramInfo", "logToyNormParam", function(x, ...) declareParam(
+        "log", constructor = .toy_log, entry = "toyNormBroken"), where = g)
+    expect_match(validateParam("logToyNormParam"), "does not make")
+    # no entry: the constructor must be the exported class-named function
+    setMethod("paramInfo", "logToyNormParam", function(x, ...) declareParam(
+        "log", constructor = .toy_log), where = g)
+    expect_identical(validateParam("logToyNormParam"), character())
+})
+
+test_that("a qualified method names its package; a bare one stays loaded", {
+    local_family()
+    expect_s4_class(toyNorm(".GlobalEnv::log"), "logToyNormParam")
+    expect_error(toyNorm("notAnInstalledPkg123::log"), "not installed")
+    # the cache tells where an unloaded method is declared
+    rows <- GiottoGenerics:::.param_cache_rows("fakepkg|1.0|lib", "fakepkg")
+    rows$class <- "sqrtToyNormParam"
+    rows$method <- "sqrt"
+    rows$families <- "toyNormParam;processParam"
+    GiottoGenerics:::.param_cache_write(rows)
+    on.exit(unlink(GiottoGenerics:::.param_cache_file()), add = TRUE)
+    expect_error(toyNorm("sqrt"), "declared by fakepkg")
+    expect_error(toyNorm("cube"), "loaded: log")
+})
+
+test_that("availableParams keeps a package that declares nothing in its cache", {
+    on.exit(unlink(GiottoGenerics:::.param_cache_file()), add = TRUE)
+    d <- availableParams(packages = "methods")
+    expect_true(all(c("version", "loaded") %in% names(d)))
+    rows <- GiottoGenerics:::.param_cache_read()
+    expect_true("methods" %in% rows$package)
+    expect_true(all(is.na(rows$class[rows$package == "methods"])))
 })

@@ -7,7 +7,7 @@
 paramFrom(family, method, ..., prefer = NULL)
 }
 \arguments{
-\item{family}{class name of the family, such as \code{"pcaParam"}}
+\item{family}{class name of the family, such as \code{"normParam"}}
 
 \item{method}{the declared method name, or \code{"<package>::<method>"}}
 
@@ -20,9 +20,11 @@ a param object
 }
 \description{
 What a family constructor's \verb{method =} selector calls: finds
-the declared class of \code{family} named \code{method} and calls its constructor.
-A method name declared by more than one package is an error unless it is
-given as \code{"<package>::<method>"}, or one of them is \code{prefer}, the package
-of the family constructor calling it: loading another package never
-changes what an existing call makes.
+the declared class of \code{family} named \code{method} among the loaded packages
+and calls its constructor. \code{"<package>::<method>"} names the package,
+loading it when it is installed but not loaded; a bare name is looked up
+among the loaded packages only. A name declared by more than one package
+is an error unless one of them is \code{prefer}, the package of the family
+constructor calling it: loading another package never changes what an
+existing call makes.
 }

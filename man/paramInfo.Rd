@@ -7,7 +7,7 @@
 paramInfo(x, ...)
 }
 \arguments{
-\item{x}{an empty object of the declared class, \verb{new(<class>)}}
+\item{x}{an empty object of the declared class}
 
 \item{...}{not used}
 }

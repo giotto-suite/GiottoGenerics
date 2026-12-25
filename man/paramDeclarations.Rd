@@ -8,11 +8,13 @@ paramDeclarations(family = NULL)
 }
 \arguments{
 \item{family}{optional class name: only classes extending it, such as
-\code{"reduceParam"} or a family within one (\code{"pcaParam"})}
+\code{"reduceParam"} or a family within one (\code{"normParam"})}
 }
 \value{
 a \code{data.frame} with one row per declared class: \code{class},
-\code{package}, \code{verb}, \code{method}, \code{label}, \code{description} and \code{constructor}
+\code{package}, \code{verb}, \code{method}, \code{label}, \code{description}, \code{entry} (the
+exported function that makes it, as \code{"<package>::<function>"}) and
+\code{settings} (its constructor's arguments, \verb{;}-separated)
 }
 \description{
 The param classes of the loaded packages that declare

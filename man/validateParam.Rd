@@ -14,10 +14,16 @@ a character vector of problems, empty when there are none
 }
 \description{
 Checks that a param class is declared and can be made the
-way tools make it: an own \code{\link[=paramInfo]{paramInfo()}} method; an exported constructor
-that, called with no arguments, returns the class with every argument not
-defaulting to \code{NULL} kept in its \code{param} list (arguments without a default
-must be listed in \code{spec$required}), and no setting in that list that is not
-an argument (values derived from the arguments are listed in
-\code{spec$derived}); and a method name no other class of its family declares.
+way tools make it:
+\itemize{
+\item an own \code{\link[=paramInfo]{paramInfo()}} method, in the class's own package;
+\item a constructor defined in that package, exported unless an \code{entry} is
+declared, that called with no arguments returns the class with every
+argument not defaulting to \code{NULL} kept in its \code{param} list (arguments
+without a default must be listed in \code{spec$required}), and no setting in
+that list that is not an argument (values derived from the arguments are
+listed in \code{spec$derived});
+\item an exported \code{entry} that, given the method name, makes the class;
+\item a method name no other class of its family declares.
+}
 }

@@ -9,19 +9,26 @@ declareParam(
   label = method,
   description = "",
   constructor = NULL,
+  entry = NULL,
   spec = NULL
 )
 }
 \arguments{
-\item{method}{its name under the family's selector, such as
-\code{"gram_eigen"} for \code{pcaParam(method = "gram_eigen")}}
+\item{method}{its name under the family's selector, such as \code{"log"} for
+\code{normParam(method = "log")}}
 
 \item{label}{a short name for menus}
 
 \item{description}{one or two sentences on what it does and when to use it}
 
-\item{constructor}{the name of the exported function that makes the
-class, in the declaring package. \code{NULL} (default) is the class name.}
+\item{constructor}{the function that makes the class, defined in the
+declaring package (it may be internal). \code{NULL} (default) is the exported
+function named like the class.}
+
+\item{entry}{name of the exported function that people and recorded code
+call to make the class: a family constructor taking the method name
+first, in the declaring package or as \code{"<package>::<function>"}. \code{NULL}
+(default) is the constructor itself, which must then be exported.}
 
 \item{spec}{optional list describing the parameters beyond what the
 constructor shows; \code{spec$required} names constructor arguments that have
@@ -33,4 +40,16 @@ a \code{paramDeclaration} list
 }
 \description{
 The value of a \code{\link[=paramInfo]{paramInfo()}} method.
+
+A class is made by its constructor: a function taking every setting as an
+argument and ending in \code{\link[=newParam]{newParam()}}. By default that is the exported
+function named like the class. A family with many classes can keep its
+constructors internal and hand each over as \code{constructor}, with \code{entry}
+naming the exported family constructor that reaches it through
+\code{\link[=paramFrom]{paramFrom()}}:
+
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{setMethod("paramInfo", "logNormParam", function(x, ...) declareParam(
+    method = "log", label = "Log transform",
+    constructor = .norm_param_log, entry = "normParam"))
+}\if{html}{\out{</div>}}
 }

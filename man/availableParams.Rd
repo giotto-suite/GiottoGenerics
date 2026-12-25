@@ -4,20 +4,28 @@
 \alias{availableParams}
 \title{List the param classes of installed packages}
 \usage{
-availableParams(packages = NULL, lib.loc = NULL)
+availableParams(packages = NULL, lib.loc = NULL, cache = TRUE)
 }
 \arguments{
-\item{packages}{optional package names to load instead of every candidate}
+\item{packages}{optional package names to consider instead of every
+candidate, such as the packages a tool allows}
 
 \item{lib.loc}{library paths to search; \code{NULL} is \code{\link[=.libPaths]{.libPaths()}}}
+
+\item{cache}{logical. Whether to read and fill the cache in
+\code{getOption("GiottoGenerics.cache_dir")}, by default a directory under
+\code{tools::R_user_dir("GiottoGenerics", "cache")}}
 }
 \value{
-the \code{\link[=paramDeclarations]{paramDeclarations()}} table with a \code{version} column
+the \code{\link[=paramDeclarations]{paramDeclarations()}} table with \code{version} and \code{loaded}
+columns
 }
 \description{
-Loads the installed packages that import or depend on
-GiottoGenerics (only those can declare a param class) and lists their
-declarations, as \code{\link[=paramDeclarations]{paramDeclarations()}} does for the loaded ones. Loading
-runs each package's load hooks: tools should call it in a worker, over
-packages they trust.
+Lists the declarations of the loaded packages, as
+\code{\link[=paramDeclarations]{paramDeclarations()}} does, and of the installed packages that import or
+depend on GiottoGenerics (only those can declare a param class). A
+package that is not loaded is read from a cache kept per package version
+and library; one that is not in the cache is loaded once to fill it.
+Loading runs each package's load hooks: tools should call this in a
+worker, over packages they trust (\code{packages}).
 }
