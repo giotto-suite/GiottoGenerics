@@ -149,10 +149,10 @@ paramFrom <- function(family, method, ..., prefer = NULL) {
 #' @name validateParam
 #' @description Checks that a param class is declared and can be made the
 #' way tools make it: an own [paramInfo()] method; an exported constructor
-#' that, called with no arguments, returns the class with every argument
-#' kept in its `param` list (arguments without a default must be listed in
-#' `spec$required`); and a method name no other class of its family
-#' declares.
+#' that, called with no arguments, returns the class with every argument not
+#' defaulting to `NULL` kept in its `param` list (arguments without a default
+#' must be listed in `spec$required`); and a method name no other class of its
+#' family declares.
 #' @param class name of the param class
 #' @returns a character vector of problems, empty when there are none
 #' @export
@@ -208,7 +208,9 @@ validateParam <- function(class) {
             out <- c(out, sprintf("%s() returns a '%s', not a '%s'",
                 ctor_name, class(obj)[[1L]], class))
         } else {
-            lost <- setdiff(names(f), names(obj@param))
+            # a NULL default leaves its entry out of the list
+            kept <- names(f)[!vapply(f, is.null, logical(1L))]
+            lost <- setdiff(kept, names(obj@param))
             if (length(lost)) {
                 out <- c(out, sprintf(paste("constructor arguments not kept",
                     "in @param: %s"), paste(lost, collapse = ", ")))

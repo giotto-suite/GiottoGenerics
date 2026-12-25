@@ -87,7 +87,7 @@ test_that("validateParam passes a sound declaration and names problems", {
 
     g <- globalenv()
     setClass("leakyToyPcaParam", contains = "toyPcaParam", where = g)
-    assign("leakyToyPcaParam", function(ncp = 10L, center = TRUE)
+    assign("leakyToyPcaParam", function(ncp = 10L, center = TRUE, extra = NULL)
         new("leakyToyPcaParam", param = list(ncp = ncp)), envir = g)
     setMethod("paramInfo", "leakyToyPcaParam", function(x, ...)
         declareParam("leaky"), where = g)
@@ -96,7 +96,9 @@ test_that("validateParam passes a sound declaration and names problems", {
         methods::removeClass("leakyToyPcaParam", where = g)
         rm("leakyToyPcaParam", envir = g)
     }, add = TRUE)
-    expect_match(validateParam("leakyToyPcaParam"), "not kept in @param: center")
+    # `extra` defaults to NULL, which leaves no entry: not reported
+    expect_identical(validateParam("leakyToyPcaParam"),
+        "constructor arguments not kept in @param: center")
 })
 
 test_that("availableParams lists the loaded declarations with versions", {
