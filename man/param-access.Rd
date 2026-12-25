@@ -8,14 +8,24 @@
 \alias{[<-,processParam,missing,missing,list-method}
 \alias{$,analyzeParam-method}
 \alias{$<-,analyzeParam-method}
+\alias{[,analyzeParam,missing,missing,missing-method}
+\alias{[<-,analyzeParam,missing,missing,list-method}
 \alias{$,filterParam-method}
 \alias{$<-,filterParam-method}
+\alias{[,filterParam,missing,missing,missing-method}
+\alias{[<-,filterParam,missing,missing,list-method}
 \alias{$,reduceParam-method}
 \alias{$<-,reduceParam-method}
+\alias{[,reduceParam,missing,missing,missing-method}
+\alias{[<-,reduceParam,missing,missing,list-method}
 \alias{$,networkParam-method}
 \alias{$<-,networkParam-method}
+\alias{[,networkParam,missing,missing,missing-method}
+\alias{[<-,networkParam,missing,missing,list-method}
 \alias{$,spatialDomainParam-method}
 \alias{$<-,spatialDomainParam-method}
+\alias{[,spatialDomainParam,missing,missing,missing-method}
+\alias{[<-,spatialDomainParam,missing,missing,list-method}
 \title{Access the parameters of a param object}
 \usage{
 \S4method{$}{processParam}(x, name)
@@ -27,7 +37,8 @@
 \S4method{[}{processParam,missing,missing,list}(x, i, j) <- value
 }
 \arguments{
-\item{x}{a param object of any family}
+\item{x}{a param object of any family (the usage shows \code{processParam};
+every family has the same methods)}
 
 \item{name}{a parameter name}
 
@@ -41,7 +52,7 @@ return the updated param object
 }
 \description{
 Every param family keeps its parameters in a \code{param} list. \code{x$name} reads
-one and \code{x$name <- value} sets it, revalidating the object. For a
-\link[=processParam-class]{processParam}, \code{x[]} reads the whole list and \code{x[] <- value}
-replaces it.
+one and \code{x$name <- value} sets it, revalidating the object. \code{x[]} reads
+the whole list and \code{x[] <- value} replaces it. Engines inherit these from
+their family.
 }
