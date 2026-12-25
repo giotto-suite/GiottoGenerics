@@ -28,10 +28,10 @@ setMethod("reduceData", c("matrix", "myPcaParam"), function(x, param, ...) {
 })
 ```
 
-Such a package imports GiottoGenerics only. GiottoClass re-exports the
-generics and classes, so code that calls `GiottoClass::reduceData()` or
-extends `GiottoClass`'s families keeps working. Why they live here is recorded
-in GiottoClass `adr/0020`.
+Such a package imports GiottoGenerics only. GiottoClass does not re-export
+the generics: they are an extension API, kept out of what `library(Giotto)`
+attaches. Call them as `GiottoGenerics::reduceData()`. GiottoClass defines the
+methods on whole `giotto` objects, including writing results back.
 
 ## Installation
 
