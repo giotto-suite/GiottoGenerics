@@ -16,7 +16,8 @@ a character vector of problems, empty when there are none
 Checks that a param class is declared and can be made the
 way tools make it:
 \itemize{
-\item an own \code{\link[=paramInfo]{paramInfo()}} method, in the class's own package;
+\item an own \code{\link[=paramInfo]{paramInfo()}} method, in the class's own package (not checked
+for classes defined in the global environment);
 \item a constructor defined in that package, exported unless an \code{entry} is
 declared, that called with no arguments returns the class with every
 argument not defaulting to \code{NULL} kept in its \code{param} list (arguments
