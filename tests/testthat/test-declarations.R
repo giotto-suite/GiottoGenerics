@@ -130,3 +130,28 @@ test_that("newParam keeps the constructor's arguments as they stand", {
     expect_error(ctor(1, "a", NULL, 1, 2), "`...` must be named")
     expect_error(newParam("numeric"), "extends no param family")
 })
+
+test_that("validateParam names settings the constructor does not take", {
+    g <- globalenv()
+    setClass("hiddenToyParam", contains = "processParam", where = g)
+    assign("hiddenToyParam", function(...) {
+        p <- new("hiddenToyParam", param = list(...))
+        p$base <- p$base %||% 2
+        p$offset <- p$offset %||% 1
+        p
+    }, envir = g)
+    setMethod("paramInfo", "hiddenToyParam", function(x, ...)
+        declareParam("hidden"), where = g)
+    on.exit({
+        methods::removeMethod("paramInfo", "hiddenToyParam", where = g)
+        methods::removeClass("hiddenToyParam", where = g)
+        rm("hiddenToyParam", envir = g)
+    }, add = TRUE)
+    expect_match(validateParam("hiddenToyParam"),
+        "does not take as arguments: base, offset")
+    # a derived value is not a hidden setting
+    setMethod("paramInfo", "hiddenToyParam", function(x, ...)
+        declareParam("hidden", spec = list(derived = c("base", "offset"))),
+        where = g)
+    expect_identical(validateParam("hiddenToyParam"), character())
+})

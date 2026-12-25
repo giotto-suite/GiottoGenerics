@@ -25,7 +25,8 @@ class, in the declaring package. \code{NULL} (default) is the class name.}
 
 \item{spec}{optional list describing the parameters beyond what the
 constructor shows; \code{spec$required} names constructor arguments that have
-no default}
+no default, \code{spec$derived} entries of the \code{param} list computed from the
+arguments rather than set by one}
 }
 \value{
 a \code{paramDeclaration} list

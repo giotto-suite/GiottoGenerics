@@ -46,7 +46,8 @@ setGeneric("paramInfo", function(x, ...) standardGeneric("paramInfo"))
 #'   class, in the declaring package. `NULL` (default) is the class name.
 #' @param spec optional list describing the parameters beyond what the
 #'   constructor shows; `spec$required` names constructor arguments that have
-#'   no default
+#'   no default, `spec$derived` entries of the `param` list computed from the
+#'   arguments rather than set by one
 #' @returns a `paramDeclaration` list
 #' @export
 declareParam <- function(method, label = method, description = "",
@@ -205,8 +206,9 @@ paramFrom <- function(family, method, ..., prefer = NULL) {
 #' way tools make it: an own [paramInfo()] method; an exported constructor
 #' that, called with no arguments, returns the class with every argument not
 #' defaulting to `NULL` kept in its `param` list (arguments without a default
-#' must be listed in `spec$required`); and a method name no other class of its
-#' family declares.
+#' must be listed in `spec$required`), and no setting in that list that is not
+#' an argument (values derived from the arguments are listed in
+#' `spec$derived`); and a method name no other class of its family declares.
 #' @param class name of the param class
 #' @returns a character vector of problems, empty when there are none
 #' @export
@@ -268,6 +270,15 @@ validateParam <- function(class) {
             if (length(lost)) {
                 out <- c(out, sprintf(paste("constructor arguments not kept",
                     "in @param: %s"), paste(lost, collapse = ", ")))
+            }
+            # settings the object holds that no argument shows (defaults set
+            # in a body); values derived from the arguments go in spec$derived
+            hidden <- setdiff(names(obj@param), c(names(f), d$spec$derived))
+            if (length(hidden)) {
+                out <- c(out, sprintf(paste("settings in @param that %s()",
+                    "does not take as arguments: %s; add them as arguments,",
+                    "or list derived values in spec$derived"), ctor_name,
+                    paste(hidden, collapse = ", ")))
             }
         }
     }

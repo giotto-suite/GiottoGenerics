@@ -17,6 +17,7 @@ Checks that a param class is declared and can be made the
 way tools make it: an own \code{\link[=paramInfo]{paramInfo()}} method; an exported constructor
 that, called with no arguments, returns the class with every argument not
 defaulting to \code{NULL} kept in its \code{param} list (arguments without a default
-must be listed in \code{spec$required}); and a method name no other class of its
-family declares.
+must be listed in \code{spec$required}), and no setting in that list that is not
+an argument (values derived from the arguments are listed in
+\code{spec$derived}); and a method name no other class of its family declares.
 }
